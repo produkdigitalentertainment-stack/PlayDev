@@ -2,6 +2,7 @@
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Play Dev ƁƊ</title>
+<link rel="icon" href="logo.png"><link rel="apple-touch-icon" href="icon-192.png"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#15112a">
 <meta name="claude:search" content="Toko game komunitas tempat pengguna mengunggah game buatan sendiri, memainkannya, serta memberi rating dan ulasan. Bertema gelap dengan menu bawah.">
 <meta name="description" content="Unggah, mainkan, dan ulas game buatan sendiri di Play Dev ƁƊ.">
 <meta property="og:title" content="Play Dev ƁƊ">
@@ -28,7 +29,7 @@ button,.tap{cursor:pointer;transition:transform .12s,background .12s}button:acti
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#191c24;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
 nav button{flex:1;border:0;background:none;border-radius:20px;padding:8px}nav .on{background:#3a2e1c;color:#ffb454}
 #play{position:fixed;inset:0;background:#000;display:none;z-index:5}#play iframe{width:100%;height:100%;border:0}
-#x{position:absolute;top:env(safe-area-inset-top,0);right:0;background:#000b;border:0;padding:6px 12px}
+#bar{position:absolute;top:env(safe-area-inset-top,0);right:0;display:flex;gap:4px;opacity:.75}#bar button{background:#000b;border:0;padding:6px 10px;font-size:12px}#ld{position:absolute;top:45%;left:0;right:0;text-align:center;margin:0;pointer-events:none}
 body{background:radial-gradient(120% 60% at 0 0,#3b2466 0,transparent 60%),radial-gradient(90% 50% at 100% 30%,#12405a 0,transparent 65%),#0c0a18;background-attachment:fixed;min-height:100vh}
 .row{background:linear-gradient(135deg,#ffffff12,#ffffff05);border:1px solid #ffffff14;margin-bottom:8px}
 .ban{border:1px solid #ffd98a66;box-shadow:0 10px 30px #0008}
@@ -49,7 +50,7 @@ h3{border-top:1px solid #ffffff22;padding-top:16px}.stat{border-block:1px solid 
 .sg{display:flex;gap:12px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:12px 4px;border-bottom:1px solid #ffffff14}.sg svg{width:18px;height:18px;flex:none;fill:none;stroke:#a4a9ba;stroke-width:2}
 </style></head><body>
 <main id="m"></main><nav id="n"></nav>
-<div id="play"><iframe id="f" sandbox="allow-scripts allow-pointer-lock"></iframe><button id="x">Tutup</button></div>
+<div id="play"><iframe id="f" sandbox="allow-scripts allow-pointer-lock allow-modals allow-orientation-lock" allow="fullscreen; autoplay; gamepad" allowfullscreen></iframe><p id="ld" role="status"></p><div id="bar"><button id="fs">Layar penuh</button><button id="rot">Putar</button><button id="x">Tutup</button></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -79,10 +80,11 @@ const head=t=>`<div class="top"><h1>${t}</h1><span><button class="back" id="bel"
 const bind=()=>{$('bel').onclick=()=>go('notif');$('me').onclick=()=>go('anda')};
 let flt='';
 function home(type){const all=games.filter(g=>(g.type||'Game')===type);
- let l=all.filter(g=>chip==='Untuk Anda'||(chip==='Anak-anak'?g.age==='3+'||g.age==='7+':chip==='Paling populer'?of(g.id).length:g.genre===chip));
- if(chip==='Paling populer')l=[...l].sort((a,b)=>of(b.id).length-of(a.id).length);
+ let l=all.filter(g=>chip==='Untuk Anda'||(chip==='Anak-anak'?g.age==='3+'||g.age==='7+':chip==='Paling populer'?g.plays||of(g.id).length:g.genre===chip));
+ if(chip==='Paling populer')l=[...l].sort((a,b)=>(b.plays||0)-(a.plays||0)||of(b.id).length-of(a.id).length);
  const last=ls('main').split(','),seen=all.filter(g=>last.includes(g.id)),top=l[0];
- m.innerHTML=`${head('Play Dev ƁƊ')}<div class="chips">${['Untuk Anda','Paling populer','Anak-anak',...GEN].map(c=>`<button class="${c===chip?'on':''}">${c}</button>`).join('')}</div>`+(top?`<a class="tap" href="#game-${e(top.id)}"><img class="ban" src="${img(top.shots?.[0])}" alt="${e(top.name)}"></a>${row(top)}${seen.length?'<h3>Lanjut bermain</h3>'+seen.map(row).join(''):''}${strip('Disarankan untuk Anda',l)}${type==='Game'?streak():''}<h3>Terbaru</h3>${l.map(row).join('')}`:`<p>Belum ada ${type.toLowerCase()} di sini.</p>`);
+ m.innerHTML=`${head('<img src="logo.png" alt="" style="width:34px;height:34px;vertical-align:-8px;margin-right:8px">Play Dev ƁƊ')}<div class="chips">${['Untuk Anda','Paling populer','Anak-anak',...GEN].map(c=>`<button class="${c===chip?'on':''}">${c}</button>`).join('')}</div>`+(top?`<a class="tap" href="#game-${e(top.id)}"><img class="ban" src="${img(top.shots?.[0])}" alt="${e(top.name)}"></a>${row(top)}${seen.length?'<h3>Lanjut bermain</h3>'+seen.map(row).join(''):''}${strip('Disarankan untuk Anda',l)}${type==='Game'?streak():''}<h3>Terbaru</h3>${l.map(row).join('')}`:`<p>Belum ada ${type.toLowerCase()} di sini.</p>`);
+ if(!complete){m.insertAdjacentHTML('beforeend','<button class="big" id="more">Muat lebih banyak</button>');$('more').onclick=()=>{lim+=30;sub()}}
  bind();m.querySelectorAll('.chips button').forEach(b=>b.onclick=()=>{chip=b.textContent;render()})}
 function anda(){const mine=games.filter(g=>g.uid===uid);
  m.innerHTML=`${head('Anda')}<h1>Halo ${e(prompt_name())}!</h1><div class="row"><label class="pp" aria-label="Ganti foto profil">${av()}<em>Ganti</em><input type="file" id="pf" accept="image/*" hidden></label><label style="flex:1">Nama profil<input id="nm" maxlength="30" value="${e(ls('nama'))}"></label></div><p id="ps" role="status"></p><button class="big" id="acc">${google()?'Keluar ('+e(user.email||user.providerData[0]?.email||'Google')+')':'Masuk dengan Google'}</button><button class="big" id="up">${ic('upload')} Upload karya</button>${box('Kelola aplikasi & perangkat','pasang')}${box('Koleksi','koleksi')}${box('Riwayat main','main')}<details><summary>Kelola karya (${mine.length})</summary>${mine.map(g=>row(g)+`<button class="big" data-ed="${e(g.id)}">Edit / unggah versi baru</button><button class="big" data-del="${e(g.id)}" style="background:#353a49;color:#e9ebf2">Hapus ${e(g.name)}</button>`).join('')||'<p>Belum ada karya.</p>'}</details><details><summary>${ic('gear')} Setelan</summary><button class="big" id="hp">Hapus riwayat main</button><button class="big" id="adm">Halaman admin</button></details>`;
@@ -90,14 +92,21 @@ function anda(){const mine=games.filter(g=>g.uid===uid);
  $('nm').onchange=()=>{ls('nama',$('nm').value.trim());anda()};$('pf').onchange=async()=>{const f=$('pf').files[0];if(!f)return;try{const d=await shrink(f,160);localStorage.setItem('foto',d);anda()}catch(x){$('ps').textContent='Foto gagal disimpan. Coba foto JPG atau PNG lain.'}};$('up').onclick=()=>go('upload');
  m.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>go('edit-'+b.dataset.ed));
  m.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Ketuk lagi untuk menghapus';return}const g=games.find(x=>x.id===b.dataset.del);await db.doc('games/'+g.id).delete();for(let i=0;i<g.parts;i++)await db.doc('parts/'+(g.key||g.id)+'_'+i).delete();ls('save_'+g.id,'{}')})}
+let lim=30,complete=false,unsub;
+function sub(){if(!db)return;unsub&&unsub();unsub=db.collection('games').orderBy('at','desc').limit(lim).onSnapshot(s=>{if(s.metadata.fromCache&&s.empty)return;games=s.docs.map(d=>d.data());complete=s.size<lim;store().doc('meta/games').set(games.slice(0,60)).catch(()=>{});redraw()},()=>{if(games===null)fail()})}
+const fail=()=>{m.innerHTML='<p>Data tidak bisa dimuat. Periksa internet lalu buka lagi.</p>'};
+const redraw=()=>{const h=location.hash.slice(1);if(document.activeElement?.id!=='q'&&h!=='upload'&&h!=='admin'&&!h.startsWith('edit-')&&!(h.startsWith('game-')&&$('t')?.value))render()};
 function render(){const h=location.hash.slice(1);nav(h);
+ if(!complete&&db&&lim<1e4&&(['cari','anda','admin'].includes(h)||/^(dev|edit|game)-/.test(h))){lim=1e4;sub()}
+ if(!complete&&/^(dev|edit|game)-/.test(h)&&!games?.some(x=>h.endsWith('-'+x.id))){m.innerHTML=skel;return}
  if(h==='upload'){if(games===null){m.innerHTML=skel;return}return google()?form():gate()}
  if(h==='admin'){if(games===null){m.innerHTML=skel;return}return admin()}
  if(h.startsWith('edit-')){if(games===null){m.innerHTML=skel;return}const g=games.find(x=>'edit-'+x.id===h&&x.uid===uid);return g?form(g):lost()}
- if(h&&h!=='notif'&&!TABS.some(t=>t[0]===h)&&!h.startsWith('game-'))return lost();
+ if(h&&h!=='notif'&&!TABS.some(t=>t[0]===h)&&!h.startsWith('game-')&&!h.startsWith('dev-'))return lost();
  if(games===null){m.innerHTML=skel;return}
  if(h==='notif'){m.innerHTML=`<button class="back" id="b" aria-label="Kembali">${ic('back')}</button><h1>Notifikasi & penawaran</h1>${games.slice(0,15).map(g=>`<small>Baru terbit ${new Date(Number(g.at)).toLocaleDateString('id-ID')}</small>`+row(g)).join('')||'<p>Belum ada notifikasi.</p>'}`;$('b').onclick=()=>history.back();return}
  if(h.startsWith('game-')){const g=games.find(x=>'game-'+x.id===h);return g?detail(g):lost()}
+ if(h.startsWith('dev-')){const g=games.find(x=>'dev-'+x.id===h);return g?maker(g):lost()}
  if(h==='cari')return search();
  if(h==='anda')return anda();
  home(h==='aplikasi'?'Aplikasi':h==='buku'?'Buku':'Game')}
@@ -125,14 +134,17 @@ const mk=(d,save)=>{const api={getItem:k=>k in d?d[k]:null,setItem:(k,v)=>{d[k]=
 return new Proxy(api,{get:(a,k)=>k==='length'?Object.keys(d).length:k in a?a[k]:d[k],set:(a,k,v)=>(a.setItem(k,v),true),deleteProperty:(a,k)=>(a.removeItem(k),true),ownKeys:()=>Object.keys(d),getOwnPropertyDescriptor:(a,k)=>k in d?{value:d[k],enumerable:true,configurable:true}:undefined})};
 Object.defineProperty(window,'localStorage',{value:mk(d,save)});Object.defineProperty(window,'sessionStorage',{value:mk(Object.create(null),()=>{})})})()<\/script>`;
 const withSave=(h,id)=>{const t=shim(ls('save_'+id)||'{}'),x=h.match(/<head[^>]*>/i)||h.match(/<!doctype[^>]*>/i),i=x?x.index+x[0].length:0;return h.slice(0,i)+t+h.slice(i)};
-addEventListener('message',v=>{if(cur&&v.source===$('f').contentWindow&&typeof v.data?.sv==='string'&&v.data.sv.length<500000)ls('save_'+cur,v.data.sv)});
+addEventListener('message',v=>{if(cur&&v.source===$('f').contentWindow&&typeof v.data?.sv==='string'&&v.data.sv.length<500000){const at=Date.now();ls('save_'+cur,v.data.sv);ls('at_'+cur,String(at));if(db&&google()){ls('own_'+cur,uid);pending={path:'saves/'+uid+'/games/'+cur,d:v.data.sv,at};clearTimeout(timer);timer=setTimeout(flush,5000)}}});
+function maker(g){const a=games.filter(x=>x.uid===g.uid);
+ m.innerHTML=`<button id="b" class="back" aria-label="Kembali">${ic('back')}</button><h1>Dibuat oleh ${e(g.dev)}</h1><small>${a.length} karya</small>`+['Game','Aplikasi','Buku'].map(t=>{const l=a.filter(x=>(x.type||'Game')===t);return l.length?`<h3>${t} (${l.length})</h3>`+l.map(row).join(''):''}).join('');
+ $('b').onclick=()=>history.back()}
 function lost(){m.innerHTML='<h1>404</h1><p>Halaman tidak ditemukan.</p><button class="big" id="b">Kembali ke beranda</button>';$('b').onclick=()=>{location.hash='';render()}}
 function detail(g){const r=of(g.id),mine=r.find(x=>x.uid===uid);let star=mine?Number(mine.star):0;
- m.innerHTML=`<button id="b" class="back" aria-label="Kembali">${ic('back')}</button><div class="row"><img class="ic" src="${img(g.icon)}" alt=""><div><h1>${e(g.name)}</h1><small>${e(g.dev)}</small></div></div>
+ m.innerHTML=`<button id="b" class="back" aria-label="Kembali">${ic('back')}</button><div class="row"><img class="ic" src="${img(g.icon)}" alt=""><div><h1>${e(g.name)}</h1><a href="#dev-${e(g.id)}" style="color:#6cb6ff;font-weight:600;text-decoration:none">${e(g.dev)}</a></div></div>
 <div class="stat"><div><b>${avg(g.id)}</b><small>${r.length} ulasan</small></div><div><b>${e(g.age)}</b><small>Usia</small></div><div><b>${e(g.size)} KB</b><small>Ukuran</small></div><div><b>${e(g.ver)}</b><small>Versi</small></div></div>
 <button class="big" id="go">${ic('play')} <span>${list('pasang').includes(g.id)?'Mainkan':'Instal'}</span></button>${list('pasang').includes(g.id)?'<button class="big" id="un" style="background:#ffffff14;color:#e9ebf2;box-shadow:none">Copot pemasangan</button>':''}<button class="big" id="k" style="background:#ffffff14;color:#ffe3a3;box-shadow:none">${ic('heart')} <span>${list('koleksi').includes(g.id)?'Hapus dari koleksi':'Simpan ke koleksi'}</span></button><p id="st" role="status"></p><div class="shots">${(g.shots||[]).map(s=>`<img src="${img(s)}" alt="Foto game">`).join('')}</div>
 <h3>Tentang game ini</h3><p style="white-space:pre-wrap">${e(g.desc)}</p><small>Genre ${e(g.genre)}. Diunggah ${new Date(Number(g.at)).toLocaleDateString('id-ID')}.</small>
-<details><summary>Detail</summary><p>Ukuran: ${e(g.size)} KB<br>Versi: ${e(g.ver)}<br>Ditawarkan oleh: ${e(g.dev)}<br>Batas usia: ${e(g.age)}</p></details><h3>Rating dan ulasan</h3><div class="row"><h1>${avg(g.id)}</h1><div style="flex:1">${[5,4,3,2,1].map(n=>`<div class="bar">${n}<i><b style="width:${r.filter(x=>x.star==n).length/(r.length||1)*100}%"></b></i></div>`).join('')}</div></div><div class="stars">${[1,2,3,4,5].map(i=>`<button aria-label="${i} bintang" class="${i<=star?'on':''}">${ic('star')}</button>`).join('')}</div><textarea id="t" maxlength="500" placeholder="Tulis ulasan">${e(mine?.text)}</textarea><button class="big" id="s">Kirim ulasan</button>
+<details><summary>Detail</summary><p>Ukuran: ${e(g.size)} KB<br>Versi: ${e(g.ver)}<br>Dimainkan: ${Number(g.plays)||0} kali<br>Ditawarkan oleh: ${e(g.dev)}<br>Batas usia: ${e(g.age)}</p></details><h3>Rating dan ulasan</h3><div class="row"><h1>${avg(g.id)}</h1><div style="flex:1">${[5,4,3,2,1].map(n=>`<div class="bar">${n}<i><b style="width:${r.filter(x=>x.star==n).length/(r.length||1)*100}%"></b></i></div>`).join('')}</div></div><div class="stars">${[1,2,3,4,5].map(i=>`<button aria-label="${i} bintang" class="${i<=star?'on':''}">${ic('star')}</button>`).join('')}</div><textarea id="t" maxlength="500" placeholder="Tulis ulasan">${e(mine?.text)}</textarea><button class="big" id="s">Kirim ulasan</button>
 ${r.map(x=>`<p><b>${e(x.name)}</b> ${'★'.repeat(Math.min(5,Math.max(0,x.star|0)))}<br>${e(x.text)}</p>`).join('')}${strip('Game serupa',games.filter(x=>x.id!==g.id&&x.genre===g.genre))}${strip('Lainnya dari '+e(g.dev),games.filter(x=>x.id!==g.id&&x.uid===g.uid))}`;
  $('b').onclick=()=>{location.hash='';render()};
  $('go').insertAdjacentHTML('afterend','<button class="big" id="sh">Bagikan</button>');$('sh').onclick=()=>share(g);
@@ -140,27 +152,50 @@ ${r.map(x=>`<p><b>${e(x.name)}</b> ${'★'.repeat(Math.min(5,Math.max(0,x.star|0
  $('k').onclick=()=>{const k=list('koleksi');ls('koleksi',(k.includes(g.id)?k.filter(x=>x!==g.id):[...k,g.id]).join(','));$('k').querySelector('span').textContent=list('koleksi').includes(g.id)?'Hapus dari koleksi':'Simpan ke koleksi'};
  const bs=m.querySelectorAll('.stars button');bs.forEach((b,i)=>b.onclick=()=>{star=i+1;bs.forEach((c,j)=>c.classList.toggle('on',j<star))});
  $('s').onclick=async()=>{if(!google())return login();if(!star){$('st').textContent='Pilih bintang dulu.';return}try{const name=prompt_name();await db.doc('reviews/'+g.id+'_'+uid).set({game:g.id,uid,name,star,text:$('t').value});$('st').textContent='Ulasan terkirim.'}catch(x){$('st').textContent='Gagal mengirim. Kamu mungkin belum punya izin menulis.'}};
- if($('un'))$('un').onclick=()=>{ls('pasang',list('pasang').filter(x=>x!==g.id).join(','));detail(g)};
- $('go').onclick=async()=>{if(!list('pasang').includes(g.id)){ls('pasang',[...list('pasang'),g.id].join(','));return detail(g)}$('st').textContent='Memuat game...';try{let html='';for(let i=0;i<g.parts;i++)$('st').textContent='Memuat '+Math.round(i/g.parts*100)+'%',html+=(await db.doc('parts/'+(g.key||g.id)+'_'+i).get()).data().c;cur=g.id;$('f').srcdoc=withSave(g.gz?await unpack(html):html,g.id);const hr=new Date().toLocaleDateString('sv');ls('hari',[hr,...list('hari').filter(x=>x!==hr)].slice(0,30).join(','));ls('main',[g.id,...ls('main').split(',').filter(x=>x!==g.id)].slice(0,5).join(','));$('play').style.display='block';history.pushState({p:1},'');$('st').textContent='';try{await $('play').requestFullscreen();await screen.orientation.lock('landscape')}catch(x){}}catch(x){$('st').textContent='Game gagal dimuat. Coba lagi.'}}}
+ if($('un'))$('un').onclick=()=>{ls('pasang',list('pasang').filter(x=>x!==g.id).join(','));store().doc('g/'+g.id).delete().catch(()=>{});detail(g)};
+ $('go').onclick=()=>{if(!list('pasang').includes(g.id)){ls('pasang',[...list('pasang'),g.id].join(','));return detail(g)}play(g)}}
+let run=0,cache;
+const full=async()=>{try{if(!document.fullscreenElement)await $('play').requestFullscreen()}catch(x){}};
+const lock=async o=>{try{await screen.orientation.lock(o)}catch(x){}};
+try{indexedDB.deleteDatabase('playdev')}catch(x){}
+const store=()=>cache=cache||localDB();
+async function load(g){const key=g.key||g.id;try{const v=(await store().doc('g/'+g.id).get()).data();if(v&&v.k===key)return v.h}catch(x){}
+ let t='';for(let i=0;i<g.parts;i++){$('ld').textContent='Memuat '+Math.round(i/g.parts*100)+'%';t+=(await db.doc('parts/'+key+'_'+i).get()).data().c}
+ try{await store().doc('g/'+g.id).set({k:key,h:t})}catch(x){}return t}
+let timer,pending;
+const flush=()=>{clearTimeout(timer);const s=pending;pending=null;if(s)db.doc(s.path).set({d:s.d,at:s.at}).catch(()=>{})};
+async function sync(id){if(!db||!google())return;const own=ls('own_'+id),other=own&&own!==uid;
+ let c;try{c=(await Promise.race([db.doc('saves/'+uid+'/games/'+id).get(),new Promise((_,no)=>setTimeout(no,4000))])).data()}catch(x){}
+ if(other||(c&&c.at>Number(ls('at_'+id)))){ls('save_'+id,c?c.d:'{}');ls('at_'+id,c?String(c.at):'0')}ls('own_'+id,uid)}
+function counted(g){const k='hit_'+g.id,d=new Date().toLocaleDateString('sv');if(!db||ls(k)===d)return;db.doc('games/'+g.id).update({plays:firebase.firestore.FieldValue.increment(1)}).then(()=>ls(k,d)).catch(()=>{})}
+addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
+async function play(g){const n=++run;$('ld').textContent='Memuat game...';$('f').srcdoc='';$('play').style.display='block';history.pushState({p:1},'');
+ const o=g.orient&&g.orient!=='Otomatis'?g.orient.toLowerCase():(g.type||'Game')==='Game'?'landscape':'';
+ full().then(()=>{if(o)lock(o)});
+ try{await sync(g.id);let h=await load(g);if(g.gz)h=await unpack(h);if(n!==run)return;cur=g.id;counted(g);$('f').onload=()=>{$('ld').textContent='';$('f').focus()};$('f').srcdoc=withSave(h,g.id);
+  const hr=new Date().toLocaleDateString('sv');ls('hari',[hr,...list('hari').filter(x=>x!==hr)].slice(0,30).join(','));ls('main',[g.id,...ls('main').split(',').filter(x=>x!==g.id)].slice(0,5).join(','))}
+ catch(x){if(n===run)$('ld').textContent='Game gagal dimuat. Tekan Tutup, lalu coba lagi.'}}
+$('fs').onclick=full;
+$('rot').onclick=async()=>{await full();lock(screen.orientation?.type.startsWith('landscape')?'portrait':'landscape')};
 const prompt_name=()=>{try{return localStorage.getItem('nama')||'Pemain'}catch(x){return'Pemain'}};
 function shrink(file,w){return new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(file);i.onload=()=>{const k=Math.min(1,w/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.7))};i.onerror=no;i.src=u})}
 const pack=async f=>{const b=new Uint8Array(await new Response(f.stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode(...b.subarray(i,i+32768));return btoa(s)};
 const unpack=t=>new Response(new Blob([Uint8Array.from(atob(t),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
-function form(old){m.innerHTML=`<h1>${old?'Edit karya':'Upload karya'}</h1>${old?'<p>File yang tidak dipilih tetap memakai yang lama.</p>':''}<label>Jenis<select id="ty"><option>Game</option><option>Aplikasi</option><option>Buku</option></select></label><label>Nama<input id="a" maxlength="40"></label><label>Nama pembuat<input id="d" maxlength="30" value="${e(prompt_name()==='Pemain'?'':prompt_name())}"></label><label>Deskripsi<textarea id="ds" rows="4" maxlength="2000"></textarea></label><label>Genre<select id="g">${GEN.map(x=>`<option>${x}</option>`).join('')}</select></label><label>Batas usia<select id="u"><option>3+</option><option>7+</option><option>13+</option><option>17+</option></select></label><label>Versi<input id="v" value="1.0" maxlength="10"></label><label>Foto ikon<input type="file" id="ic" accept="image/*"></label><label>Foto game (maksimal 3)<input type="file" id="sh" accept="image/*" multiple></label><label>File HTML (maksimal 25 MB)<input type="file" id="h" accept=".html,.htm"></label><p id="st" role="status"></p><button class="big" id="s">${old?'Simpan perubahan':'Terbitkan'}</button>`;
- if(old)for(const [k,v] of Object.entries({ty:old.type||'Game',a:old.name,d:old.dev,ds:old.desc,g:old.genre,u:old.age,v:old.ver}))$(k).value=v;
+function form(old){m.innerHTML=`<h1>${old?'Edit karya':'Upload karya'}</h1>${old?'<p>File yang tidak dipilih tetap memakai yang lama.</p>':''}<label>Jenis<select id="ty"><option>Game</option><option>Aplikasi</option><option>Buku</option></select></label><label>Nama<input id="a" maxlength="40"></label><label>Nama pembuat<input id="d" maxlength="30" value="${e(prompt_name()==='Pemain'?'':prompt_name())}"></label><label>Deskripsi<textarea id="ds" rows="4" maxlength="2000"></textarea></label><label>Genre<select id="g">${GEN.map(x=>`<option>${x}</option>`).join('')}</select></label><label>Batas usia<select id="u"><option>3+</option><option>7+</option><option>13+</option><option>17+</option></select></label><label>Arah layar<select id="or"><option>Otomatis</option><option>Landscape</option><option>Portrait</option></select></label><label>Versi<input id="v" value="1.0" maxlength="10"></label><label>Foto ikon<input type="file" id="ic" accept="image/*"></label><label>Foto game (maksimal 3)<input type="file" id="sh" accept="image/*" multiple></label><label>File HTML (maksimal 25 MB)<input type="file" id="h" accept=".html,.htm"></label><p id="st" role="status"></p><button class="big" id="s">${old?'Simpan perubahan':'Terbitkan'}</button>`;
+ if(old)for(const [k,v] of Object.entries({ty:old.type||'Game',a:old.name,d:old.dev,ds:old.desc,g:old.genre,u:old.age,v:old.ver,or:old.orient||'Otomatis'}))$(k).value=v;
  $('s').onclick=async()=>{const say=t=>$('st').textContent=t,f=$('h').files[0],ic=$('ic').files[0],sh=[...$('sh').files].slice(0,3);
  if(!$('a').value.trim()||!$('d').value.trim()||(!old&&(!f||!ic||!sh.length)))return say('Isi nama game, pembuat, ikon, foto game, dan file HTML.');
  if(f&&f.size>25*1048576)return say('File terlalu besar. Maksimal 25 MB.');if(!db||!uid)return say('Belum terhubung. Coba buka lagi aplikasinya.');
- $('s').disabled=true;say('Mengunggah...');try{const id=old?old.id:'g'+Date.now().toString(36)+Math.floor(Math.random()*1e4),key=f?id+'v'+Date.now().toString(36):old.key||old.id,t=f?await pack(f):'',n=Math.ceil(t.length/50000);
- for(let i=0;i<n;i++){say('Mengunggah '+Math.round(i/n*100)+'%');await db.doc('parts/'+key+'_'+i).set({u:uid,c:t.slice(i*50000,(i+1)*50000)})}
+ $('s').disabled=true;say('Mengunggah...');const sent=[];let saved=false;try{const id=old?old.id:'g'+Date.now().toString(36)+Math.floor(Math.random()*1e4),key=f?id+'v'+Date.now().toString(36):old.key||old.id,t=f?await pack(f):'',n=Math.ceil(t.length/50000);
+ for(let i=0;i<n;i++){say('Mengunggah '+Math.round(i/n*100)+'%');await db.doc('parts/'+key+'_'+i).set({u:uid,c:t.slice(i*50000,(i+1)*50000)});sent.push('parts/'+key+'_'+i)}
  const shots=[];for(const s of sh)shots.push(await shrink(s,480));
- const g={id,key,uid,gz:f?true:old.gz,type:$('ty').value,name:$('a').value.trim(),dev:$('d').value.trim(),desc:$('ds').value,genre:$('g').value,age:$('u').value,ver:$('v').value,size:f?Math.ceil(f.size/1024):old.size,parts:f?n:old.parts,icon:ic?await shrink(ic,128):old.icon,shots:shots.length?shots:old.shots,at:old?old.at:Date.now()};
- await db.doc('games/'+id).set(g);
- if(old&&f)for(let i=0;i<old.parts;i++)await db.doc('parts/'+(old.key||old.id)+'_'+i).delete().catch(()=>{});try{localStorage.setItem('nama',g.dev)}catch(x){}location.hash='game-'+id;render()}catch(x){say('Upload gagal: '+(x.message||x.code||'cek koneksi, izin, atau ruang database'));$('s').disabled=false}}}
+ const g={id,key,uid,gz:f?true:old.gz,type:$('ty').value,name:$('a').value.trim(),dev:$('d').value.trim(),desc:$('ds').value,genre:$('g').value,age:$('u').value,ver:$('v').value,orient:$('or').value,size:f?Math.ceil(f.size/1024):old.size,parts:f?n:old.parts,icon:ic?await shrink(ic,128):old.icon,shots:shots.length?shots:old.shots,at:old?old.at:Date.now()};
+ await db.doc('games/'+id).set(g,{merge:true});saved=true;
+ if(old&&f)for(let i=0;i<old.parts;i++)await db.doc('parts/'+(old.key||old.id)+'_'+i).delete().catch(()=>{});try{localStorage.setItem('nama',g.dev)}catch(x){}location.hash='game-'+id;render()}catch(x){if(!saved)for(const s of sent)db.doc(s).delete().catch(()=>{});say('Upload gagal: '+(x.message||x.code||'cek koneksi, izin, atau ruang database'));$('s').disabled=false}}}
 $('x').onclick=()=>history.back();
-addEventListener('popstate',()=>{if($('play').style.display!=='block')return;$('f').srcdoc='';$('play').style.display='none';if(document.fullscreenElement)document.exitFullscreen()});
+addEventListener('popstate',()=>{if($('play').style.display!=='block')return;run++;flush();cur='';$('f').onload=null;$('f').srcdoc='';$('ld').textContent='';$('play').style.display='none';if(document.fullscreenElement)document.exitFullscreen()});
 addEventListener('hashchange',render);render();
-function localDB(){const op=new Promise((ok,no)=>{const r=indexedDB.open('playdev',1);r.onupgradeneeded=()=>r.result.createObjectStore('d');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+function localDB(){const op=new Promise((ok,no)=>{const r=indexedDB.open('playdev2',1);r.onupgradeneeded=()=>r.result.createObjectStore('d');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
  const run=async(mode,fn)=>{const x=await op;return new Promise((ok,no)=>{const t=x.transaction('d',mode),r=fn(t.objectStore('d'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error)})},subs={};
  const emit=async c=>{if(!subs[c])return;const a=await run('readonly',o=>o.getAll(IDBKeyRange.bound(c+'/',c+'/\uffff')));subs[c]({docs:a.map(v=>({data:()=>v}))})};
  return{doc:p=>({get:async()=>{const v=await run('readonly',o=>o.get(p));return{data:()=>v}},set:async v=>{await run('readwrite',o=>o.put(v,p));await emit(p.split('/')[0])},delete:async()=>{await run('readwrite',o=>o.delete(p));await emit(p.split('/')[0])}}),collection:c=>({onSnapshot:(f,no)=>{subs[c]=f;emit(c).catch(no)}})}}
@@ -184,10 +219,9 @@ async function admin(){const back='<button class="back" id="b">'+ic('back')+'</b
  bindBack();$('out').onclick=logout;
  m.querySelectorAll('[data-ok]').forEach(x=>x.onclick=async()=>{await rs[x.dataset.ok].ref.delete();admin()});
  m.querySelectorAll('[data-rm]').forEach(x=>x.onclick=async()=>{if(!x.dataset.c){x.dataset.c=1;x.textContent='Ketuk lagi untuk menghapus';return}const d=rs[x.dataset.rm],g=games.find(y=>y.id===d.data().game);for(let i=0;i<g.parts;i++)await db.doc('parts/'+(g.key||g.id)+'_'+i).delete();await db.doc('games/'+g.id).delete();await d.ref.delete();admin()})}
-(async()=>{const fail=()=>{m.innerHTML='<p>Data tidak bisa dimuat. Periksa internet lalu buka lagi.</p>'};
- try{const app=firebase.initializeApp(CFG);let c=await new Promise(ok=>{const off=app.auth().onAuthStateChanged(u=>{off();ok(u)})});if(!c)c=(await app.auth().signInAnonymously()).user;user=c;uid=c.uid;db=app.firestore();
+store().doc('meta/games').get().then(v=>{if(games===null&&v.data()){games=v.data();redraw()}}).catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+(async()=>{try{const app=firebase.initializeApp(CFG);let c=await new Promise(ok=>{const off=app.auth().onAuthStateChanged(u=>{off();ok(u)})});if(!c)c=(await app.auth().signInAnonymously()).user;user=c;uid=c.uid;db=app.firestore();
  if(google())isAdmin=(await db.doc('admins/'+uid).get().catch(()=>({exists:false}))).exists;
- const redraw=()=>{const h=location.hash.slice(1);if(h!=='upload'&&h!=='admin'&&!h.startsWith('edit-')&&!(h.startsWith('game-')&&$('t')?.value))render()};
- db.collection('games').onSnapshot(s=>{games=s.docs.map(d=>d.data()).sort((a,b)=>b.at-a.at);redraw()},fail);
- db.collection('reviews').onSnapshot(s=>{revs=s.docs.map(d=>d.data());redraw()},()=>{})}catch(x){fail()}})();
+ sub();db.collection('reviews').onSnapshot(s=>{revs=s.docs.map(d=>d.data());redraw()},()=>{})}catch(x){if(games===null)fail()}})();
 </script></body></html>
