@@ -48,6 +48,18 @@ h3{border-top:1px solid #ffffff22;padding-top:16px}.stat{border-block:1px solid 
 .top span{display:flex;align-items:center;gap:10px}.top .back,.top .av{width:42px;height:42px;flex:none;margin:0;display:grid!important;place-items:center;overflow:hidden}
 .pp{position:relative;flex:none;cursor:pointer}.pp .av{display:grid;place-items:center;width:72px;height:72px;font-size:26px}.pp em{position:absolute;right:-6px;bottom:-4px;background:#ffb454;color:#231300;border-radius:10px;padding:0 7px;font:700 11px/18px system-ui}
 .sg{display:flex;gap:12px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:12px 4px;border-bottom:1px solid #ffffff14}.sg svg{width:18px;height:18px;flex:none;fill:none;stroke:#a4a9ba;stroke-width:2}
+
+.big{padding:7px 14px;font-size:14px;box-shadow:none;width:88%;display:block;margin:7px auto}
+.big .i{width:22px;height:22px}
+.back{width:34px;height:34px;background:#0006}.back .i{width:20px;height:20px}
+.row.hd{flex-direction:column;text-align:center;background:none;border:0}
+.row.hd .ic{width:150px;height:150px;border-radius:32px;box-shadow:0 10px 30px #000a}
+#ld{font:900 26px 'Arial Black',system-ui,sans-serif;color:#000;-webkit-text-stroke:5px #fff;paint-order:stroke fill;text-align:center;width:100%;left:0}
+.shots img{cursor:pointer}
+#zv{position:fixed;inset:0;background:#000;z-index:9;touch-action:none;overflow:hidden;display:flex;align-items:center;justify-content:center}
+#zv img{max-width:100%;max-height:100%;user-select:none;-webkit-user-drag:none}
+#zv b,#zv button{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);color:#fff}
+#zv b{left:50%;transform:translateX(-50%)}#zv button{left:12px;background:#fff3;border:0;border-radius:50%;width:38px;height:38px;font-size:18px}
 </style></head><body>
 <main id="m"></main><nav id="n"></nav>
 <div id="play"><iframe id="f" sandbox="allow-scripts allow-pointer-lock allow-modals allow-orientation-lock" allow="fullscreen; autoplay; gamepad" allowfullscreen></iframe><p id="ld" role="status"></p><div id="bar"><button id="fs">Layar penuh</button><button id="rot">Putar</button><button id="x">Tutup</button></div></div>
@@ -140,7 +152,7 @@ function maker(g){const a=games.filter(x=>x.uid===g.uid);
  $('b').onclick=()=>history.back()}
 function lost(){m.innerHTML='<h1>404</h1><p>Halaman tidak ditemukan.</p><button class="big" id="b">Kembali ke beranda</button>';$('b').onclick=()=>{location.hash='';render()}}
 function detail(g){const r=of(g.id),mine=r.find(x=>x.uid===uid);let star=mine?Number(mine.star):0;
- m.innerHTML=`<button id="b" class="back" aria-label="Kembali">${ic('back')}</button><div class="row"><img class="ic" src="${img(g.icon)}" alt=""><div><h1>${e(g.name)}</h1><a href="#dev-${e(g.id)}" style="color:#6cb6ff;font-weight:600;text-decoration:none">${e(g.dev)}</a></div></div>
+ m.innerHTML=`<button id="b" class="back" aria-label="Kembali">${ic('back')}</button><div class="row hd"><img class="ic" src="${img(g.icon)}" alt=""><div><h1>${e(g.name)}</h1><a href="#dev-${e(g.id)}" style="color:#6cb6ff;font-weight:600;text-decoration:none">${e(g.dev)}</a></div></div>
 <div class="stat"><div><b>${avg(g.id)}</b><small>${r.length} ulasan</small></div><div><b>${e(g.age)}</b><small>Usia</small></div><div><b>${e(g.size)} KB</b><small>Ukuran</small></div><div><b>${e(g.ver)}</b><small>Versi</small></div></div>
 <button class="big" id="go">${ic('play')} <span>${list('pasang').includes(g.id)?'Mainkan':'Instal'}</span></button>${list('pasang').includes(g.id)?'<button class="big" id="un" style="background:#ffffff14;color:#e9ebf2;box-shadow:none">Copot pemasangan</button>':''}<button class="big" id="k" style="background:#ffffff14;color:#ffe3a3;box-shadow:none">${ic('heart')} <span>${list('koleksi').includes(g.id)?'Hapus dari koleksi':'Simpan ke koleksi'}</span></button><p id="st" role="status"></p><div class="shots">${(g.shots||[]).map(s=>`<img src="${img(s)}" alt="Foto game">`).join('')}</div>
 <h3>Tentang game ini</h3><p style="white-space:pre-wrap">${e(g.desc)}</p><small>Genre ${e(g.genre)}. Diunggah ${new Date(Number(g.at)).toLocaleDateString('id-ID')}.</small>
@@ -183,16 +195,17 @@ function shrink(file,w){const m=small.get(file)||{};small.set(file,m);if(!m[w]){
 function decode(file,w){return new Promise((ok,no)=>{const bad=()=>no(new Error('Gambar "'+file.name+'" tidak bisa dibaca. Pakai JPG/PNG yang tersimpan di HP, atau screenshot gambarnya lalu pilih hasil screenshot.'));const r=new FileReader();r.onerror=bad;r.onload=()=>{const i=new Image();i.onerror=bad;i.onload=()=>{const k=Math.min(1,w/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.7))};i.src=r.result};r.readAsDataURL(file)})}
 const pack=async f=>{const b=new Uint8Array(await new Response(f.stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode(...b.subarray(i,i+32768));return btoa(s)};
 const unpack=t=>new Response(new Blob([Uint8Array.from(atob(t),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
-function form(old){m.innerHTML=`<h1>${old?'Edit karya':'Upload karya'}</h1>${old?'<p>File yang tidak dipilih tetap memakai yang lama.</p>':''}<label>Jenis<select id="ty"><option>Game</option><option>Aplikasi</option><option>Buku</option></select></label><label>Nama<input id="a" maxlength="40"></label><label>Nama pembuat<input id="d" maxlength="30" value="${e(prompt_name()==='Pemain'?'':prompt_name())}"></label><label>Deskripsi<textarea id="ds" rows="4" maxlength="2000"></textarea></label><label>Genre<select id="g">${GEN.map(x=>`<option>${x}</option>`).join('')}</select></label><label>Batas usia<select id="u"><option>3+</option><option>7+</option><option>13+</option><option>17+</option></select></label><label>Arah layar<select id="or"><option>Otomatis</option><option>Landscape</option><option>Portrait</option></select></label><label>Versi<input id="v" value="1.0" maxlength="10"></label><label>Foto ikon<input type="file" id="ic" accept="image/*"></label><label>Foto game (maksimal 3)<input type="file" id="sh" accept="image/*" multiple></label><label>File HTML (maksimal 25 MB)<input type="file" id="h" accept=".html,.htm"></label><p id="st" role="status"></p><button class="big" id="s">${old?'Simpan perubahan':'Terbitkan'}</button>`;
+function form(old){m.innerHTML=`<h1>${old?'Edit karya':'Upload karya'}</h1>${old?'<p>File yang tidak dipilih tetap memakai yang lama.</p>':''}<label>Jenis<select id="ty"><option>Game</option><option>Aplikasi</option><option>Buku</option></select></label><label>Nama<input id="a" maxlength="40"></label><label>Nama pembuat<input id="d" maxlength="30" value="${e(prompt_name()==='Pemain'?'':prompt_name())}"></label><label>Deskripsi<textarea id="ds" rows="4" maxlength="2000"></textarea></label><label>Genre<select id="g">${GEN.map(x=>`<option>${x}</option>`).join('')}</select></label><label>Batas usia<select id="u"><option>3+</option><option>7+</option><option>13+</option><option>17+</option></select></label><label>Arah layar<select id="or"><option>Otomatis</option><option>Landscape</option><option>Portrait</option></select></label><label>Versi<input id="v" value="1.0" maxlength="10"></label><label>Foto ikon<input type="file" id="ic" accept="image/*"></label><label>Foto game (maksimal 5)<input type="file" id="sh" accept="image/*" multiple></label><label>File HTML (maksimal 25 MB)<input type="file" id="h" accept=".html,.htm"></label><p id="st" role="status"></p><button class="big" id="s">${old?'Simpan perubahan':'Terbitkan'}</button>`;
  if(old)for(const [k,v] of Object.entries({ty:old.type||'Game',a:old.name,d:old.dev,ds:old.desc,g:old.genre,u:old.age,v:old.ver,or:old.orient||'Otomatis'}))$(k).value=v;
- for(const [i,w] of [['ic',128],['sh',480]])$(i).addEventListener('change',e=>[...e.target.files].slice(0,3).forEach(f=>shrink(f,w).catch(x=>$('st').textContent=x.message)));
- $('s').onclick=async()=>{const say=t=>$('st').textContent=t,f=$('h').files[0],ic=$('ic').files[0],sh=[...$('sh').files].slice(0,3);
+ for(const [i,w] of [['ic',128],['sh',900]])$(i).addEventListener('change',e=>[...e.target.files].slice(0,5).forEach(f=>shrink(f,w).catch(x=>$('st').textContent=x.message)));
+ $('s').onclick=async()=>{const say=t=>$('st').textContent=t,f=$('h').files[0],ic=$('ic').files[0],sh=[...$('sh').files].slice(0,5);
  if(!$('a').value.trim()||!$('d').value.trim()||(!old&&(!f||!ic||!sh.length)))return say('Isi nama game, pembuat, ikon, foto game, dan file HTML.');
  if(f&&f.size>25*1048576)return say('File terlalu besar. Maksimal 25 MB.');if(!db||!uid)return say('Belum terhubung. Coba buka lagi aplikasinya.');
  $('s').disabled=true;say('Mengunggah...');const sent=[];let saved=false;try{const id=old?old.id:'g'+Date.now().toString(36)+Math.floor(Math.random()*1e4),key=f?id+'v'+Date.now().toString(36):old.key||old.id,t=f?await pack(f):'',n=Math.ceil(t.length/50000);
  for(let i=0;i<n;i++){say('Mengunggah '+Math.round(i/n*100)+'%');await db.doc('parts/'+key+'_'+i).set({u:uid,c:t.slice(i*50000,(i+1)*50000)});sent.push('parts/'+key+'_'+i)}
- const shots=[];for(const s of sh)shots.push(await shrink(s,480));
+ const shots=[];for(const s of sh)shots.push(await shrink(s,900));
  const g={id,key,uid,gz:f?true:old.gz,type:$('ty').value,name:$('a').value.trim(),dev:$('d').value.trim(),desc:$('ds').value,genre:$('g').value,age:$('u').value,ver:$('v').value,orient:$('or').value,size:f?Math.ceil(f.size/1024):old.size,parts:f?n:old.parts,icon:ic?await shrink(ic,128):old.icon,shots:shots.length?shots:old.shots,at:old?old.at:Date.now()};
+ if(JSON.stringify(g).length>950000)throw new Error('Foto terlalu berat. Kurangi jumlah foto lalu coba lagi.');
  await db.doc('games/'+id).set(g,{merge:true});saved=true;
  if(old&&f)for(let i=0;i<old.parts;i++)await db.doc('parts/'+(old.key||old.id)+'_'+i).delete().catch(()=>{});try{localStorage.setItem('nama',g.dev)}catch(x){}location.hash='game-'+id;render()}catch(x){if(!saved)for(const s of sent)db.doc(s).delete().catch(()=>{});say('Upload gagal: '+(x.message||x.code||'cek koneksi, izin, atau ruang database'));$('s').disabled=false}}}
 $('x').onclick=()=>history.back();
@@ -227,4 +240,21 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 (async()=>{try{const app=firebase.initializeApp(CFG);let c=await new Promise(ok=>{const off=app.auth().onAuthStateChanged(u=>{off();ok(u)})});if(!c)c=(await app.auth().signInAnonymously()).user;user=c;uid=c.uid;db=app.firestore();
  if(google())isAdmin=(await db.doc('admins/'+uid).get().catch(()=>({exists:false}))).exists;
  sub();db.collection('reviews').onSnapshot(s=>{revs=s.docs.map(d=>d.data());redraw()},()=>{})}catch(x){if(games===null)fail()}})();
-</script></body></html>
+</script><script>
+addEventListener('click',e=>{const t=e.target.closest('.shots img');if(!t)return;
+const list=[...t.parentNode.querySelectorAll('img')].map(x=>x.src);let n=[...t.parentNode.children].indexOf(t),z=1,x=0,y=0,moved=0,start=0,last=0;
+const v=document.createElement('div');v.id='zv';v.innerHTML='<img alt="Foto game"><b></b><button aria-label="Tutup">✕</button>';document.body.append(v);
+const im=v.querySelector('img'),draw=()=>im.style.transform=`translate(${x}px,${y}px) scale(${z})`;
+const show=()=>{im.src=list[n];v.querySelector('b').textContent=(n+1)+'/'+list.length;z=1;x=y=0;draw()};
+const p=new Map(),close=()=>{v.remove();removeEventListener('popstate',close)};
+history.pushState({z:1},'');addEventListener('popstate',close);v.querySelector('button').onclick=()=>history.back();
+v.onpointerdown=a=>{if(a.target.tagName==='BUTTON')return;v.setPointerCapture(a.pointerId);p.set(a.pointerId,a);if(p.size===1){moved=0;start=a.clientX}else moved=99};
+v.onpointermove=a=>{const o=p.get(a.pointerId);if(!o)return;const dx=a.clientX-o.clientX,dy=a.clientY-o.clientY,other=[...p.values()].find(q=>q.pointerId!==a.pointerId);
+if(other){const d0=Math.hypot(o.clientX-other.clientX,o.clientY-other.clientY),d1=Math.hypot(a.clientX-other.clientX,a.clientY-other.clientY);if(d0)z=Math.min(5,Math.max(1,z*d1/d0))}else if(z>1){x+=dx;y+=dy}
+moved+=Math.abs(dx)+Math.abs(dy);if(z===1)x=y=0;p.set(a.pointerId,a);draw()};
+v.onpointerup=v.onpointercancel=a=>{if(!p.delete(a.pointerId)||p.size)return;const dx=a.clientX-start;
+if(z===1&&Math.abs(dx)>50){const m=n+(dx<0?1:-1);if(m>=0&&m<list.length){n=m;show()}}
+else if(moved<10){if(a.timeStamp-last<300){z=z>1?1:2.5;x=y=0;draw();last=0}else last=a.timeStamp}};
+show()});
+</script>
+</body></html>
