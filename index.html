@@ -216,7 +216,7 @@ function render(){const h=location.hash.slice(1);nav(h);
  if(h==='upload'){if(games===null){m.innerHTML=skel;return}return google()?form():gate()}
  if(h==='admin'){if(games===null){m.innerHTML=skel;return}return admin()}
  if(h.startsWith('edit-')){if(games===null){m.innerHTML=skel;return}const g=games.find(x=>'edit-'+x.id===h&&x.uid===uid);return g?form(g):lost()}
- if(h&&h!=='notif'&&!TABS.some(t=>t[0]===h)&&!h.startsWith('game-')&&!h.startsWith('dev-'))return lost();
+ if(h&&!['notif','pasang','premium'].includes(h)&&!TABS.some(t=>t[0]===h)&&!['game-','dev-','foto-'].some(p=>h.startsWith(p)))return lost();
  if(games===null){m.innerHTML=skel;return}
  if(h==='pasang'){pasang();return}
  if(h==='premium'){premium();return}
@@ -292,6 +292,10 @@ ${r.map(x=>`<p><b>${e(x.name)}</b> ${'★'.repeat(Math.min(5,Math.max(0,x.star|0
  $('b').onclick=()=>{location.hash='';render()};
  $('go').insertAdjacentHTML('afterend','<button class="big" id="sh">Bagikan</button>');$('sh').onclick=()=>share(g);
  const tiga=document.createElement('div');tiga.className='tiga';tiga.append(...['k','un','sh'].map($).filter(Boolean));$('go').after(tiga);
+ if(g.unduh||g.uid===uid){tiga.insertAdjacentHTML('afterend',`<button class="big" id="sf">${ic('unduh')} Simpan file ke HP</button>`);
+  $('sf').onclick=async()=>{const b=$('sf');b.disabled=true;$('st').textContent='Menyiapkan file...';try{let h=await load(g);if(g.gz)h=await unpack(h);const u=URL.createObjectURL(new Blob([h],{type:'text/html'})),a=document.createElement('a');a.href=u;a.download=(g.name.replace(/[^\p{L}\p{N} _-]/gu,'').trim()||'game')+'.html';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);$('st').textContent='Cek folder Download di HP.'}catch(x){$('st').textContent='Gagal menyiapkan file. Cek internet lalu coba lagi.'}b.disabled=false}}
+ if(g.uid===uid){$('sf').insertAdjacentHTML('afterend',`<button class="big" id="iz">${g.unduh?'Larang pemain menyimpan file':'Izinkan pemain menyimpan file'}</button>`);
+  $('iz').onclick=async()=>{$('iz').disabled=true;try{await db.doc('games/'+g.id).update({unduh:!g.unduh});g.unduh=!g.unduh;detail(g)}catch(x){$('iz').disabled=false;$('st').textContent='Gagal mengubah izin.'}}}
  m.insertAdjacentHTML('beforeend','<details><summary>Laporkan</summary><textarea id="why" maxlength="300" placeholder="Apa masalahnya?"></textarea><button class="big" id="rp">Kirim laporan</button></details>');$('rp').onclick=()=>report(g);
  $('k').onclick=()=>{const k=list('koleksi');ls('koleksi',(k.includes(g.id)?k.filter(x=>x!==g.id):[...k,g.id]).join(','));$('k').querySelector('span').textContent=list('koleksi').includes(g.id)?'Hapus koleksi':'Simpan'};
  if(g.uid===uid){for(const x of [m.querySelector('.stars'),$('t'),$('s')])x.style.display='none';$('s').insertAdjacentHTML('afterend','<p>Kamu pembuat karya ini, jadi tidak bisa mengulasnya.</p>')}else if(mine){$('s').textContent='Simpan perubahan';$('s').insertAdjacentHTML('afterend','<button class="big" id="del">Hapus ulasan</button>');let yakin=false;$('del').onclick=async()=>{if(!yakin){yakin=true;$('del').textContent='Tekan sekali lagi untuk hapus';return}try{await db.doc('reviews/'+g.id+'_'+uid).delete();revs=revs.filter(x=>!(x.game===g.id&&x.uid===uid));render()}catch(x){$('st').textContent='Gagal menghapus ulasan.'}}}
@@ -342,6 +346,7 @@ function form(old){m.innerHTML=`<h1>${old?'Edit karya':'Upload karya'}</h1>${old
  for(let i=0;i<n;i++){say('Mengunggah '+Math.round(i/n*100)+'%');await db.doc('parts/'+key+'_'+i).set({u:uid,c:t.slice(i*50000,(i+1)*50000)});sent.push('parts/'+key+'_'+i)}
  const shots=[];for(const s of sh)shots.push(await shrink(s,1000));
  const g={id,key,uid,gz:f?true:old.gz,type:$('ty').value,name:$('a').value.trim(),dev:$('d').value.trim(),desc:$('ds').value,genre:$('g').value,age:$('u').value,ver:$('v').value,orient:$('or').value,size:f?Math.ceil(f.size/1024):old.size,parts:f?n:old.parts,icon:ic?await shrink(ic,512):old.icon,shots:shots.length?shots:old.shots,at:old?old.at:Date.now()};
+ if(old&&old.unduh)g.unduh=true;
  if(JSON.stringify(g).length>950000)throw new Error('Foto terlalu berat. Kurangi jumlah foto lalu coba lagi.');
  await db.doc('games/'+id).set(g,{merge:true});saved=true;
  if(old&&f)for(let i=0;i<old.parts;i++)await db.doc('parts/'+(old.key||old.id)+'_'+i).delete().catch(()=>{});try{localStorage.setItem('nama',g.dev)}catch(x){}location.hash='game-'+id;render()}catch(x){if(!saved)for(const s of sent)db.doc(s).delete().catch(()=>{});say('Upload gagal: '+(x.message||x.code||'cek koneksi, izin, atau ruang database'));$('s').disabled=false}}}
