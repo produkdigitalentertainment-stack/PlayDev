@@ -157,6 +157,7 @@ html.siang #menu{background:#fff;border:1px solid #dde1ea}
 html.siang .aksi .big{background:#0b57d0!important;color:#fff!important}html.siang .aksi #un{background:#fff!important;color:#0b57d0!important}
 #m:has(#menu) .shots{justify-content:safe center}#m:has(#menu) .shots img{height:190px}
 .lm,.ls{border-radius:10px}.ls,html.siang .lm{display:none!important}html.siang .ls{display:inline-block!important}
+button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
 </style></head><body>
 <main id="m"></main><nav id="n"></nav>
 <div id="play"><iframe id="f" sandbox="allow-scripts allow-pointer-lock allow-modals allow-orientation-lock" allow="fullscreen; autoplay; gamepad" allowfullscreen></iframe><p id="ld" role="status"></p><div id="bar"><button id="fs">Layar penuh</button><button id="rot">Putar</button><button id="x">Tutup</button></div></div>
@@ -258,13 +259,15 @@ function render(){const h=location.hash.slice(1);nav(h);
  if(h==='upload'){if(games===null){m.innerHTML=skel;return}return google()?form():gate()}
  if(h==='admin'){if(games===null){m.innerHTML=skel;return}return admin()}
  if(h.startsWith('edit-')){if(games===null){m.innerHTML=skel;return}const g=games.find(x=>'edit-'+x.id===h&&x.uid===uid);return g?form(g):lost()}
- if(h&&!['notif','pasang','premium'].includes(h)&&!TABS.some(t=>t[0]===h)&&!['game-','dev-','foto-'].some(p=>h.startsWith(p)))return lost();
+ if(h&&!['notif','pasang','premium'].includes(h)&&!TABS.some(t=>t[0]===h)&&!['game-','dev-','foto-','orang-','user-'].some(p=>h.startsWith(p)))return lost();
  if(games===null){m.innerHTML=skel;return}
  if(h==='pasang'){pasang();return}
  if(h==='premium'){premium();return}
  if(h.startsWith('foto-')){const g=(games||[]).find(x=>x.id===h.slice(5));g&&g.uid===uid?foto(g):lost();return}
  if(h==='notif'){notif();return}
  if(h.startsWith('game-')){const g=games.find(x=>'game-'+x.id===h);return g?detail(g):lost()}
+ if(h.startsWith('user-')){const i=h.slice(5);m.innerHTML=`<button id="b" class="back" aria-label="Kembali">${ic('back')}</button><div id="prof"></div>`;$('b').onclick=()=>history.back();return profil(i,(games||[]).find(x=>x.uid===i)?.dev||'Pemain')}
+ if(h.startsWith('orang-')){const[,j,...i]=h.split('-');return orang(i.join('-'),j)}
  if(h.startsWith('dev-')){const g=games.find(x=>'dev-'+x.id===h);return g?maker(g):lost()}
  if(h==='cari')return search();
  if(h==='anda')return anda();
@@ -296,11 +299,12 @@ const withSave=(h,id)=>{const t=shim(ls('save_'+id)||'{}'),x=h.match(/<head[^>]*
 addEventListener('message',v=>{if(cur&&v.source===$('f').contentWindow&&typeof v.data?.sv==='string'&&v.data.sv.length<500000){const at=Date.now();ls('save_'+cur,v.data.sv);ls('at_'+cur,String(at));if(db&&google()){ls('own_'+cur,uid);pending={path:'saves/'+uid+'/games/'+cur,d:v.data.sv,at};clearTimeout(timer);timer=setTimeout(flush,5000)}}});
 let tab='Game',cacheP={};
 function maker(g){m.innerHTML=`<button id="b" class="back" aria-label="Kembali">${ic('back')}</button><div id="prof"></div>`;$('b').onclick=()=>history.back();profil(g.uid,g.dev)}
-async function orang(u,jenis,ids){const el=$('prof');if(!el)return;
- el.innerHTML=`<h1>${jenis==='F'?'Pengikut':'Mengikuti'}</h1><button class="big" id="tp">Kembali ke profil</button><div id="ol"><p>Memuat...</p></div>`;$('tp').onclick=()=>render();
- try{const F=db.collection('follows'),[saya,fans,...ps]=await Promise.all([F.where('from','==',uid).get(),F.where('to','==',uid).get(),...ids.slice(0,50).map(i=>db.doc('profiles/'+i).get())]);
+async function orang(u,jenis){m.innerHTML=`<button id="tp" class="back" aria-label="Kembali">${ic('back')}</button><div id="prof"></div>`;const el=$('prof');$('tp').onclick=()=>history.back();
+ el.innerHTML=`<h1>${jenis==='F'?'Pengikut':'Mengikuti'}</h1><div id="ol"><p>Memuat...</p></div>`
+ try{const F=db.collection('follows'),ids=(await F.where(jenis==='F'?'to':'from','==',u).get()).docs.map(d=>d.data()[jenis==='F'?'from':'to']),[saya,fans,...ps]=await Promise.all([F.where('from','==',uid).get(),F.where('to','==',uid).get(),...ids.slice(0,50).map(i=>db.doc('profiles/'+i).get())]);
   const aku=new Set(saya.docs.map(d=>d.data().to)),dia=new Set(fans.docs.map(d=>d.data().from)),box=$('ol');if(!box)return;
-  box.innerHTML=ids.slice(0,50).map((i,n)=>{const p=ps[n].data()||{},nm=p.name||(games||[]).find(g=>g.uid===i)?.dev||'Pemain';return `<div class="og">${img(p.foto)?`<img src="${img(p.foto)}" alt="">`:`<span>${e(nm[0])}</span>`}<b>${e(nm)}${ver.has(i)||aktif(i)?CEK:''}</b>${i===uid?'':`<button class="mini ${aku.has(i)?'abu':''}" data-i="${e(i)}">${aku.has(i)?'Unfollow':dia.has(i)?'Follback':'Ikuti'}</button>`}</div>`}).join('')||'<p>Belum ada.</p>';
+  box.innerHTML=ids.slice(0,50).map((i,n)=>{const p=ps[n].data()||{},nm=p.name||(games||[]).find(g=>g.uid===i)?.dev||'Pemain';return `<div class="og tap" data-u="${e(i)}">${img(p.foto)?`<img src="${img(p.foto)}" alt="">`:`<span>${e(nm[0])}</span>`}<b>${e(nm)}${ver.has(i)||aktif(i)?CEK:''}</b>${i===uid?'':`<button class="mini ${aku.has(i)?'abu':''}" data-i="${e(i)}">${aku.has(i)?'Unfollow':dia.has(i)?'Follback':'Ikuti'}</button>`}</div>`}).join('')||'<p>Belum ada.</p>';
+  box.querySelectorAll('[data-u]').forEach(r=>r.onclick=x=>{if(!x.target.closest('button'))location.hash='user-'+r.dataset.u});
   box.querySelectorAll('[data-i]').forEach(b=>b.onclick=async()=>{if(!google())return login();b.disabled=true;const i=b.dataset.i,d=db.doc('follows/'+uid+'_'+i);try{if(aku.has(i)){await d.delete();aku.delete(i)}else{await d.set({from:uid,to:i,at:Date.now()});aku.add(i)}b.textContent=aku.has(i)?'Unfollow':dia.has(i)?'Follback':'Ikuti';b.classList.toggle('abu',aku.has(i));delete cacheP[u]}catch(x){b.textContent='Gagal'}b.disabled=false})
  }catch(x){if($('ol'))$('ol').innerHTML='<p>Gagal memuat. Cek internet dan Rules.</p>'}}
 const handle=n=>String(n||'').toLowerCase().replace(/[^a-z0-9_]/g,'');
@@ -314,7 +318,7 @@ async function profil(u,nama){const el=$('prof');if(!el)return;$('ap')?.remove()
   <div class="stat"><div data-l="I" class="tap"><b>${num(c.ikut)}</b><small>Mengikuti</small></div><div data-l="F" class="tap"><b>${num(c.fans)}</b><small>Pengikut</small></div><div><b>${num(karya.length)}</b><small>Project</small></div></div>${own?'':`<button class="big" id="fl">${c.sudah?'Berhenti mengikuti':c.diikuti?'Ikuti balik':'Ikuti'}</button>`}
   <div class="tb">${['Aplikasi','Game','Buku'].map(t=>`<button data-t="${t}" class="${t===tab?'on':''}">${t}: ${of_(t).length}</button>`).join('')}</div>
   <div class="gr">${of_(tab).map(x=>`<a class="tap" href="#game-${e(x.id)}"><img src="${img(x.icon)}" alt=""><span>${e(x.name)}</span></a>`).join('')||'<p>Masih kosong.</p>'}</div></div>`;
-  el.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>orang(u,b.dataset.l,cacheP[u]?.[b.dataset.l]||[]));
+  el.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{location.hash='orang-'+b.dataset.l+'-'+u});
   el.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;draw()});
   const f=el.querySelector('#fl');if(f)f.onclick=async()=>{if(!google())return login();f.disabled=true;const c=cacheP[u]||{},d=db.doc('follows/'+uid+'_'+u);try{await(c.sudah?d.delete():d.set({from:uid,to:u,at:Date.now()}));await ambil()}catch(x){f.textContent='Gagal. Cek Rules.'}}};
  const ambil=async()=>{try{const F=db.collection('follows'),[p,fans,ikut]=await Promise.all([db.doc('profiles/'+u).get(),F.where('to','==',u).get(),F.where('from','==',u).get()]),v=p.data()||{};
@@ -360,7 +364,7 @@ function rapikan(g){const atas=document.createElement('div'),menu=document.creat
 function lost(){m.innerHTML='<h1>404</h1><p>Halaman tidak ditemukan.</p><button class="big" id="b">Kembali ke beranda</button>';$('b').onclick=()=>{location.hash='';render()}}
 function detail(g){const r=of(g.id),mine=r.find(x=>x.uid===uid);let star=mine?Number(mine.star):0;
  m.innerHTML=`<button id="b" class="back" aria-label="Kembali">${ic('back')}</button><div class="row hd"><img class="ic" src="${img(g.icon)}" alt=""><div><h1>${e(g.name)}</h1><a href="#dev-${e(g.id)}" style="color:#6cb6ff;font-weight:600;text-decoration:none">${e(g.dev)}${badge(g)}</a></div></div>
-<div class="stat"><div><b>${avg(g.id)}</b><small>${r.length} ulasan</small></div><div><b>${e(g.age)}</b><small>Usia</small></div><div><b>${ukuran(g.size)}</b><small>Ukuran</small></div><div><b>${e(g.ver)}</b><small>Versi</small></div></div>
+<div class="stat"><div><b>${avg(g.id)}</b><small>${r.length} ulasan</small></div><div><b>${e(g.age)}</b><small>Usia</small></div><div><b>${ukuran(g.size)}</b><small>Ukuran</small></div><div><b>${e(g.ver)}</b><small>Versi</small></div><div><b>${unduhan(g.dl)}</b><small>Unduhan</small></div></div>
 <button class="big" id="go">${ic(list('pasang').includes(g.id)?'play':'unduh')} <span>${list('pasang').includes(g.id)?'Mainkan':'Instal'}</span></button>${list('pasang').includes(g.id)?'<button class="big" id="un" style="background:#ffffff14;color:#e9ebf2;box-shadow:none">Uninstal</button>':''}<button class="big" id="k" style="background:#ffffff14;color:#ffe3a3;box-shadow:none">${ic('heart')} <span>${list('koleksi').includes(g.id)?'Hapus koleksi':'Simpan'}</span></button><p id="st" role="status"></p><div class="shots">${(g.shots||[]).map(s=>`<img src="${img(s)}" alt="Foto game">`).join('')}</div>
 <h3>Tentang game ini</h3><p style="white-space:pre-wrap">${e(g.desc)}</p><small>Genre ${e(g.genre)}. Diunggah ${new Date(Number(g.at)).toLocaleDateString('id-ID')}.</small>
 <details><summary>Detail</summary><p>Ukuran: ${ukuran(g.size)}<br>Versi: ${e(g.ver)}<br>Dimainkan: ${Number(g.plays)||0} kali<br>Ditawarkan oleh: ${e(g.dev)}<br>Batas usia: ${e(g.age)}</p></details><h3>Rating dan ulasan</h3><div class="row"><h1>${avg(g.id)}</h1><div style="flex:1">${[5,4,3,2,1].map(n=>`<div class="bar">${n}<i><b style="width:${r.filter(x=>x.star==n).length/(r.length||1)*100}%"></b></i></div>`).join('')}</div></div><div class="stars">${[1,2,3,4,5].map(i=>`<button aria-label="${i} bintang" class="${i<=star?'on':''}">${ic('star')}</button>`).join('')}</div><textarea id="t" maxlength="500" placeholder="Tulis ulasan">${e(mine?.text)}</textarea><button class="big" id="s">Kirim ulasan</button><p id="us" role="status"></p>
@@ -382,7 +386,7 @@ ${r.map(x=>`<div class="ul"><b>${e(x.name)}</b><i>${'★'.repeat(Math.min(5,Math
  try{await db.doc('reviews/'+g.id+'_'+uid).set(d);revs=[d,...revs.filter(x=>!(x.game===g.id&&x.uid===uid))];const y=scrollY;detail(g);scrollTo(0,y);say('Terkirim ✓')}catch(x){btn.disabled=false;say('Gagal mengirim ('+(x.code||'cek internet')+').')}};
  if($('un'))$('un').onclick=()=>{ls('pasang',list('pasang').filter(x=>x!==g.id).join(','));store().doc('g/'+g.id).delete().catch(()=>{});detail(g)};
  jual(g);rapikan(g);$('go').onclick=async()=>{if(list('pasang').includes(g.id)){if(!g.link)return play(g);window.open(g.link,'_blank','noopener');counted(g);ls('main',[g.id,...ls('main').split(',').filter(x=>x!==g.id)].slice(0,5).join(','));return}if(g.price&&g.uid!==uid&&!isAdmin){if(!google())return login();if(!await lunas(g))return beli(g)}const b=$('go');b.disabled=true;b.textContent='Mengunduh...';
- try{if(!g.link)await load(g);ls('pasang',[...new Set([...list('pasang'),g.id])].join(','));if(location.hash==='#game-'+g.id)detail(g)}catch(x){b.disabled=false;b.textContent='Instal';$('st').textContent='Gagal mengunduh. Cek internet lalu coba lagi.'}}}
+ try{if(!g.link)await load(g);diunduh(g);ls('pasang',[...new Set([...list('pasang'),g.id])].join(','));if(location.hash==='#game-'+g.id)detail(g)}catch(x){b.disabled=false;b.textContent='Instal';$('st').textContent='Gagal mengunduh. Cek internet lalu coba lagi.'}}}
 let run=0,cache;
 const full=async()=>{try{if(!document.fullscreenElement)await $('play').requestFullscreen()}catch(x){}};
 const lock=async o=>{try{await screen.orientation.lock(o)}catch(x){}};
@@ -396,6 +400,8 @@ const flush=()=>{clearTimeout(timer);const s=pending;pending=null;if(s)db.doc(s.
 async function sync(id){if(!db||!google())return;const own=ls('own_'+id),other=own&&own!==uid;
  let c;try{c=(await Promise.race([db.doc('saves/'+uid+'/games/'+id).get(),new Promise((_,no)=>setTimeout(no,4000))])).data()}catch(x){}
  if(other||(c&&c.at>Number(ls('at_'+id)))){ls('save_'+id,c?c.d:'{}');ls('at_'+id,c?String(c.at):'0')}ls('own_'+id,uid)}
+const unduhan=n=>{n=Number(n)||0;return n>=1e6?Math.floor(n/1e6)+' jt+':n>=1000?Math.floor(n/1000)+' rb+':n};
+function diunduh(g){const k='dl_'+g.id;if(!db||ls(k))return;db.doc('games/'+g.id).update({dl:firebase.firestore.FieldValue.increment(1)}).then(()=>ls(k,'1')).catch(()=>{})}
 function counted(g){const k='hit_'+g.id,d=new Date().toLocaleDateString('sv');if(!db||ls(k)===d)return;db.doc('games/'+g.id).update({plays:firebase.firestore.FieldValue.increment(1)}).then(()=>ls(k,d)).catch(()=>{})}
 addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
 async function play(g){const n=++run;$('ld').textContent='Memuat game...';$('f').srcdoc='';$('play').style.display='block';history.pushState({p:1},'');
@@ -474,6 +480,8 @@ store().doc('meta/games').get().then(v=>{if(games===null&&v.data()){games=v.data
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 (async()=>{try{const app=firebase.initializeApp(CFG);let c=await new Promise(ok=>{const off=app.auth().onAuthStateChanged(u=>{off();ok(u)})});if(!c)c=(await app.auth().signInAnonymously()).user;user=c;uid=c.uid;db=app.firestore();
  if(google())isAdmin=(await db.doc('admins/'+uid).get().catch(()=>({exists:false}))).exists;
+ if(ls('akun')!==uid){const lama=ls('akun');try{const v=google()?(await db.doc('profiles/'+uid).get()).data():null;
+   if(v){ls('nama',v.name||'');ls('foto',v.foto||'')}else if(lama){ls('nama',google()?String(c.providerData[0]?.displayName||'').slice(0,30):'');ls('foto','')}ls('akun',uid)}catch(x){if(lama){ls('nama','');ls('foto','')}}}
  sub();db.collection('premium').onSnapshot(s=>{prem=Object.fromEntries(s.docs.map(d=>[d.id,d.data().until]));redraw()},()=>{});db.collection('verified').onSnapshot(s=>{ver=new Set(s.docs.map(d=>d.id));redraw()},()=>{});db.collection('reviews').onSnapshot(s=>{revs=s.docs.map(d=>d.data());redraw()},()=>{})}catch(x){if(games===null)fail()}})();
 </script><script>
 addEventListener('click',e=>{const t=e.target.closest('.shots img');if(!t)return;
